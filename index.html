@@ -290,7 +290,6 @@
 
   <div class="container">
     <div class="grid">
-      <!-- LEFT COLUMN: Input + Follow-Up Reply Merger + Side-by-Side Quotes -->
       <div class="left-col">
         <div class="card">
           <h2>1. Paste Client Project Request (Message 1)</h2>
@@ -319,7 +318,6 @@
         </div>
       </div>
 
-      <!-- RIGHT COLUMN: Extracted Audit, Editable Brief, Checklist, Client Questions, Exports -->
       <div>
         <div class="card" id="emptyState">
           <h2>Ready to Audit a Request</h2>
@@ -374,9 +372,9 @@
   <script>
     const STORAGE_KEY = "briefready_round3_workspace_v1";
 
-    const SAMPLE_TEXT = `Hi! We need you to build a modern website quickly for our fitness studio. It should look clean and work well on mobile, with a class schedule and a contact form. Let's aim to launch ASAP—maybe next month? We'll send over our logo soon.`;
+    const SAMPLE_TEXT = "Hi! We need you to build a modern website quickly for our fitness studio. It should look clean and work well on mobile, with a class schedule and a contact form. Let's aim to launch ASAP—maybe next month? We'll send over our logo soon.";
 
-    const SAMPLE_REPLY = `Thanks! Let's do a 5-page site (Home, Classes, Trainers, Pricing, Contact). Launch target is July 15, 2027. Our budget is $1,800. Actually, instead of a class schedule embed, we also need online class booking and a payment checkout. We will provide all copy and photos by next Friday, and we already have hosting on Namecheap. Final sign-off is when mobile and desktop pages are live with booking tested.`;
+    const SAMPLE_REPLY = "Thanks! Let's do a 5-page site (Home, Classes, Trainers, Pricing, Contact). Launch target is July 15, 2027. Our budget is $1,800. Actually, instead of a class schedule embed, we also need online class booking and a payment checkout. We will provide all copy and photos by next Friday, and we already have hosting on Namecheap. Final sign-off is when mobile and desktop pages are live with booking tested.";
 
     const VAGUE_WORDS = [
       { word: "modern", reason: "Subjective visual style; needs reference examples or brand guidelines." },
@@ -468,7 +466,264 @@
     }
 
     function createNewBrief() {
-      const newBrief = createEmptyBrief(`Client Brief ${workspace.briefs.length + 1}`); workspace.briefs.unshift(newBrief); workspace.activeId = newBrief.id; saveToStorage(); loadBriefIntoUI(newBrief); showToast("Created new workspace brief."); }  function renameCurrentBrief(newTitle) { const brief = getActiveBrief(); brief.title = (newTitle \vert{}\vert{} "").trim() \vert{}\vert{} "Untitled Client Brief"; saveToStorage(); renderWorkspaceBar(); }  function deleteCurrentBrief() { if (workspace.briefs.length <= 1) { clearAll(); const b = getActiveBrief(); b.title = "Untitled Client Brief"; saveToStorage(); renderWorkspaceBar(); showToast("Cleared the only brief."); return; } const idx = workspace.briefs.findIndex(b => b.id === workspace.activeId); workspace.briefs = workspace.briefs.filter(b => b.id !== workspace.activeId); const next = workspace.briefs[Math.max(0, idx - 1)]; workspace.activeId = next.id; saveToStorage(); loadBriefIntoUI(next); showToast("Brief deleted."); }  function exportWorkspaceJSON() { const blob = new Blob([JSON.stringify(workspace, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "briefready-workspace.json"; a.click(); URL.revokeObjectURL(url); showToast("Exported workspace JSON."); }  function importWorkspaceJSON(event) { const file = event.target.files && event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(reader.result); if (parsed && Array.isArray(parsed.briefs) && parsed.briefs.length) { workspace = parsed; workspace.activeId = parsed.activeId \vert{}\vert{} parsed.briefs[0].id; saveToStorage(); loadBriefIntoUI(getActiveBrief()); showToast("Imported workspace JSON."); } else { showToast("Invalid workspace JSON file."); } } catch (err) { showToast("Could not parse JSON file."); } }; reader.readAsText(file); event.target.value = ""; }  function loadBriefIntoUI(brief) { renderWorkspaceBar(); document.getElementById("requestInput").value = brief.requestText \vert{}\vert{} ""; document.getElementById("replyInput").value = brief.replyText \vert{}\vert{} ""; if (brief.hasAnalyzed && (brief.requestText \vert{}\vert{} "").trim()) { analyzeRequest(Boolean((brief.replyText \vert{}\vert{} "").trim()), true); } else { document.getElementById("originalCard").style.display = "none"; document.getElementById("vagueCard").style.display = "none"; document.getElementById("resultsArea").style.display = "none"; document.getElementById("emptyState").style.display = "block"; } }  function escapeHtml(str) { return String(str \vert{}\vert{} "") .replace(/&/g, "&amp;") .replace(/</g, "&lt;") .replace(/>/g, "&gt;") .replace(/"/g, "&quot;"); }  function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2000); }  function loadSample() { const brief = getActiveBrief(); brief.title = "Fitness Studio Website"; brief.requestText = SAMPLE_TEXT; brief.customBriefText = null; brief.customQuestionsText = null; brief.checklistState = []; saveToStorage(); renderWorkspaceBar(); document.getElementById("requestInput").value = SAMPLE_TEXT; analyzeRequest(false); }  function loadSampleReply() { const brief = getActiveBrief(); if (!document.getElementById("requestInput").value.trim()) { brief.requestText = SAMPLE_TEXT; document.getElementById("requestInput").value = SAMPLE_TEXT; } brief.replyText = SAMPLE_REPLY; brief.customBriefText = null; brief.customQuestionsText = null; saveToStorage(); document.getElementById("replyInput").value = SAMPLE_REPLY; analyzeRequest(true); }  function clearAll() { const brief = getActiveBrief(); brief.requestText = ""; brief.replyText = ""; brief.hasAnalyzed = false; brief.customBriefText = null; brief.customQuestionsText = null; brief.checklistState = []; saveToStorage();  document.getElementById("requestInput").value = ""; document.getElementById("replyInput").value = ""; document.getElementById("replyDisplay").style.display = "none"; document.getElementById("originalCard").style.display = "none"; document.getElementById("vagueCard").style.display = "none"; document.getElementById("resultsArea").style.display = "none"; document.getElementById("emptyState").style.display = "block"; }  function findExactSentence(text, regex) { if (!text) return null; const sentences = text.split(/(?<=[.!?])\s+\vert{}\n+/).map(s => s.trim()).filter(Boolean); for (const s of sentences) { if (regex.test(s)) return s; } const match = text.match(regex); return match ? match[0] : null; }  function extractSignals(text) { const delivQuote = findExactSentence(text, /\b(website\vert{}web app\vert{}app\vert{}landing page\vert{}site\vert{}redesign\vert{}portal\vert{}store\vert{}shop)\b/i);  const featureMatches = text ? text.match(/\b(booking\vert{}schedule\vert{}contact form\vert{}form\vert{}payment\vert{}checkout\vert{}login\vert{}auth\vert{}blog\vert{}search\vert{}dashboard\vert{}cart\vert{}chat\vert{}gallery\vert{}portfolio)\b/gi) : null; const featureQuote = findExactSentence(text, /\b(booking\vert{}schedule\vert{}contact form\vert{}form\vert{}payment\vert{}checkout\vert{}login\vert{}auth\vert{}blog\vert{}search\vert{}dashboard\vert{}cart\vert{}chat\vert{}gallery\vert{}portfolio)\b/i); const uniqueFeatures = featureMatches ? [...new Set(featureMatches.map(f => f.toLowerCase()))] : [];  const pageQuote = findExactSentence(text, /\b(\d+\s*pages?\vert{}single[- ]page\vert{}multi[- ]page\vert{}home\vert{}about\vert{}services\vert{}pricing\vert{}classes\vert{}trainers\vert{}contact)\b/i);  const constraintQuote = findExactSentence(text, /\b(mobile\vert{}responsive\vert{}budget\vert{}\$\d+\vert{}wordpress\vert{}shopify\vert{}react\vert{}webflow\vert{}seo\vert{}accessibility\vert{}fast\vert{}performance)\b/i); const budgetMatch = text ? text.match(/\$\s?\d[\d,]*(?:\.\d{2})?/) : null;  const exactDateQuote = findExactSentence(text, /\b(jan\vert{}feb\vert{}mar\vert{}apr\vert{}may\vert{}jun\vert{}jul\vert{}aug\vert{}sep\vert{}oct\vert{}nov\vert{}dec)[a-z]*\s+\d{1,2}(?:,\s*\d{4})?\vert{}\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\vert{}\b\d+\s*(days?\vert{}weeks?)\b/i); const vagueDateQuote = findExactSentence(text, /\b(quickly\vert{}asap\vert{}soon\vert{}next month\vert{}urgent\vert{}rush\vert{}immediately)\b/i);  const respQuote = findExactSentence(text, /\b(we'll send\vert{}we will provide\vert{}we will\vert{}client will\vert{}logo\vert{}copy\vert{}content\vert{}photos\vert{}images\vert{}hosting\vert{}domain\vert{}namecheap)\b/i); const hostingQuote = findExactSentence(text, /\b(hosting\vert{}domain\vert{}deploy\vert{}namecheap\vert{}cloudflare\vert{}vercel\vert{}netlify)\b/i);  const dodQuote = findExactSentence(text, /\b(definition of done\vert{}acceptance\vert{}approval\vert{}launch criteria\vert{}handover\vert{}sign[- ]off\vert{}live with)\b/i);  return { delivQuote, featureQuote, uniqueFeatures, pageQuote, constraintQuote, budgetVal: budgetMatch ? budgetMatch[0].replace(/\s+/g, "") : null, exactDateQuote, vagueDateQuote, respQuote, hostingQuote, dodQuote }; }  function mergeDimension(dimKey, label, m1Val, m1Status, m1Detail, m2Val, m2Status, m2Detail, diffRuleFn) { let status = m1Status; let detail = m1Detail; let quote = m1Val; let replyQuote = null; let changeTag = null; let diffNote = null;  if (m2Val) { replyQuote = m2Val; if (m1Status === "Missing" \vert{}\vert{} m1Status === "Unclear") { status = m2Status \vert{}\vert{} "Confirmed"; detail = m2Detail \vert{}\vert{} detail; changeTag = "Resolved"; } else { const diff = diffRuleFn ? diffRuleFn(m1Val, m2Val) : null; if (diff) { status = "Confirmed"; detail = m2Detail \vert{}\vert{} detail; changeTag = "Changed"; diffNote = diff; } else { status = "Confirmed"; changeTag = "Resolved"; } } }  return { key: dimKey, category: label, status, detail, quote, replyQuote, changeTag, diffNote }; }  function analyzeRequest(includeReply = false, isRestore = false) { const brief = getActiveBrief(); const raw = document.getElementById("requestInput").value.trim(); const replyRaw = includeReply ? document.getElementById("replyInput").value.trim() : "";  if (!raw) { showToast("Please paste a project request first."); return; }  brief.requestText = raw; brief.replyText = document.getElementById("replyInput").value.trim(); brief.hasAnalyzed = true;  document.getElementById("originalDisplay").textContent = raw; const replyDisplay = document.getElementById("replyDisplay"); if (replyRaw) { replyDisplay.textContent = "Follow-Up Reply (Message 2):\n" + replyRaw; replyDisplay.style.display = "block"; } else { replyDisplay.style.display = "none"; } document.getElementById("originalCard").style.display = "block"; document.getElementById("emptyState").style.display = "none"; document.getElementById("resultsArea").style.display = "block";  const combinedText = replyRaw ? `${raw}\n${replyRaw}` : raw;  // 1. Detect Vague Terms const foundVague = VAGUE_WORDS.filter(v => new RegExp(`\\b${v.word}\\b`, "i").test(combinedText));
+      const newBrief = createEmptyBrief(`Client Brief ${workspace.briefs.length + 1}`);
+      workspace.briefs.unshift(newBrief);
+      workspace.activeId = newBrief.id;
+      saveToStorage();
+      loadBriefIntoUI(newBrief);
+      showToast("Created new workspace brief.");
+    }
+
+    function renameCurrentBrief(newTitle) {
+      const brief = getActiveBrief();
+      brief.title = (newTitle || "").trim() || "Untitled Client Brief";
+      saveToStorage();
+      renderWorkspaceBar();
+    }
+
+    function deleteCurrentBrief() {
+      if (workspace.briefs.length <= 1) {
+        clearAll();
+        const b = getActiveBrief();
+        b.title = "Untitled Client Brief";
+        saveToStorage();
+        renderWorkspaceBar();
+        showToast("Cleared the only brief.");
+        return;
+      }
+      const idx = workspace.briefs.findIndex(b => b.id === workspace.activeId);
+      workspace.briefs = workspace.briefs.filter(b => b.id !== workspace.activeId);
+      const next = workspace.briefs[Math.max(0, idx - 1)];
+      workspace.activeId = next.id;
+      saveToStorage();
+      loadBriefIntoUI(next);
+      showToast("Brief deleted.");
+    }
+
+    function exportWorkspaceJSON() {
+      const blob = new Blob([JSON.stringify(workspace, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "briefready-workspace.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported workspace JSON.");
+    }
+
+    function importWorkspaceJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.briefs) && parsed.briefs.length) {
+            workspace = parsed;
+            workspace.activeId = parsed.activeId || parsed.briefs[0].id;
+            saveToStorage();
+            loadBriefIntoUI(getActiveBrief());
+            showToast("Imported workspace JSON.");
+          } else {
+            showToast("Invalid workspace JSON file.");
+          }
+        } catch (err) {
+          showToast("Could not parse JSON file.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function loadBriefIntoUI(brief) {
+      renderWorkspaceBar();
+      document.getElementById("requestInput").value = brief.requestText || "";
+      document.getElementById("replyInput").value = brief.replyText || "";
+      if (brief.hasAnalyzed && (brief.requestText || "").trim()) {
+        analyzeRequest(Boolean((brief.replyText || "").trim()), true);
+      } else {
+        document.getElementById("originalCard").style.display = "none";
+        document.getElementById("vagueCard").style.display = "none";
+        document.getElementById("resultsArea").style.display = "none";
+        document.getElementById("emptyState").style.display = "block";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function loadSample() {
+      const brief = getActiveBrief();
+      brief.title = "Fitness Studio Website";
+      brief.requestText = SAMPLE_TEXT;
+      brief.customBriefText = null;
+      brief.customQuestionsText = null;
+      brief.checklistState = [];
+      saveToStorage();
+      renderWorkspaceBar();
+      document.getElementById("requestInput").value = SAMPLE_TEXT;
+      analyzeRequest(false);
+    }
+
+    function loadSampleReply() {
+      const brief = getActiveBrief();
+      if (!document.getElementById("requestInput").value.trim()) {
+        brief.requestText = SAMPLE_TEXT;
+        document.getElementById("requestInput").value = SAMPLE_TEXT;
+      }
+      brief.replyText = SAMPLE_REPLY;
+      brief.customBriefText = null;
+      brief.customQuestionsText = null;
+      saveToStorage();
+      document.getElementById("replyInput").value = SAMPLE_REPLY;
+      analyzeRequest(true);
+    }
+
+    function clearAll() {
+      const brief = getActiveBrief();
+      brief.requestText = "";
+      brief.replyText = "";
+      brief.hasAnalyzed = false;
+      brief.customBriefText = null;
+      brief.customQuestionsText = null;
+      brief.checklistState = [];
+      saveToStorage();
+
+      document.getElementById("requestInput").value = "";
+      document.getElementById("replyInput").value = "";
+      document.getElementById("replyDisplay").style.display = "none";
+      document.getElementById("originalCard").style.display = "none";
+      document.getElementById("vagueCard").style.display = "none";
+      document.getElementById("resultsArea").style.display = "none";
+      document.getElementById("emptyState").style.display = "block";
+    }
+
+    function findExactSentence(text, regex) {
+      if (!text) return null;
+      const sentences = text.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+      for (const s of sentences) {
+        if (regex.test(s)) return s;
+      }
+      const match = text.match(regex);
+      return match ? match[0] : null;
+    }
+
+    function extractSignals(text) {
+      const delivQuote = findExactSentence(text, /\b(website|web app|app|landing page|site|redesign|portal|store|shop)\b/i);
+
+      const featureMatches = text ? text.match(/\b(booking|schedule|contact form|form|payment|checkout|login|auth|blog|search|dashboard|cart|chat|gallery|portfolio)\b/gi) : null;
+      const featureQuote = findExactSentence(text, /\b(booking|schedule|contact form|form|payment|checkout|login|auth|blog|search|dashboard|cart|chat|gallery|portfolio)\b/i);
+      const uniqueFeatures = featureMatches ? [...new Set(featureMatches.map(f => f.toLowerCase()))] : [];
+
+      const pageQuote = findExactSentence(text, /\b(\d+\s*pages?|single[- ]page|multi[- ]page|home|about|services|pricing|classes|trainers|contact)\b/i);
+
+      const constraintQuote = findExactSentence(text, /\b(mobile|responsive|budget|\$\d+|wordpress|shopify|react|webflow|seo|accessibility|fast|performance)\b/i);
+      const budgetMatch = text ? text.match(/\$\s?\d[\d,]*(?:\.\d{2})?/) : null;
+
+      const exactDateQuote = findExactSentence(text, /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:,\s*\d{4})?|\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|\b\d+\s*(days?|weeks?)\b/i);
+      const vagueDateQuote = findExactSentence(text, /\b(quickly|asap|soon|next month|urgent|rush|immediately)\b/i);
+
+      const respQuote = findExactSentence(text, /\b(we'll send|we will provide|we will|client will|logo|copy|content|photos|images|hosting|domain|namecheap)\b/i);
+      const hostingQuote = findExactSentence(text, /\b(hosting|domain|deploy|namecheap|cloudflare|vercel|netlify)\b/i);
+
+      const dodQuote = findExactSentence(text, /\b(definition of done|acceptance|approval|launch criteria|handover|sign[- ]off|live with)\b/i);
+
+      return {
+        delivQuote,
+        featureQuote,
+        uniqueFeatures,
+        pageQuote,
+        constraintQuote,
+        budgetVal: budgetMatch ? budgetMatch[0].replace(/\s+/g, "") : null,
+        exactDateQuote,
+        vagueDateQuote,
+        respQuote,
+        hostingQuote,
+        dodQuote
+      };
+    }
+
+    function mergeDimension(dimKey, label, m1Val, m1Status, m1Detail, m2Val, m2Status, m2Detail, diffRuleFn) {
+      let status = m1Status;
+      let detail = m1Detail;
+      let quote = m1Val;
+      let replyQuote = null;
+      let changeTag = null;
+      let diffNote = null;
+
+      if (m2Val) {
+        replyQuote = m2Val;
+        if (m1Status === "Missing" || m1Status === "Unclear") {
+          status = m2Status || "Confirmed";
+          detail = m2Detail || detail;
+          changeTag = "Resolved";
+        } else {
+          const diff = diffRuleFn ? diffRuleFn(m1Val, m2Val) : null;
+          if (diff) {
+            status = "Confirmed";
+            detail = m2Detail || detail;
+            changeTag = "Changed";
+            diffNote = diff;
+          } else {
+            status = "Confirmed";
+            changeTag = "Resolved";
+          }
+        }
+      }
+
+      return {
+        key: dimKey,
+        category: label,
+        status,
+        detail,
+        quote,
+        replyQuote,
+        changeTag,
+        diffNote
+      };
+    }
+
+    function analyzeRequest(includeReply = false, isRestore = false) {
+      const brief = getActiveBrief();
+      const raw = document.getElementById("requestInput").value.trim();
+      const replyRaw = includeReply ? document.getElementById("replyInput").value.trim() : "";
+
+      if (!raw) {
+        showToast("Please paste a project request first.");
+        return;
+      }
+
+      brief.requestText = raw;
+      brief.replyText = document.getElementById("replyInput").value.trim();
+      brief.hasAnalyzed = true;
+
+      document.getElementById("originalDisplay").textContent = raw;
+      const replyDisplay = document.getElementById("replyDisplay");
+      if (replyRaw) {
+        replyDisplay.textContent = "Follow-Up Reply (Message 2):\n" + replyRaw;
+        replyDisplay.style.display = "block";
+      } else {
+        replyDisplay.style.display = "none";
+      }
+      document.getElementById("originalCard").style.display = "block";
+      document.getElementById("emptyState").style.display = "none";
+      document.getElementById("resultsArea").style.display = "block";
+
+      const combinedText = replyRaw ? `${raw}\n${replyRaw}` : raw;
+
+      const foundVague = VAGUE_WORDS.filter(v => new RegExp(`\\b${v.word}\\b`, "i").test(combinedText));
       const vagueChips = document.getElementById("vagueChips");
       vagueChips.innerHTML = foundVague.length
         ? foundVague.map(v => `<span class="chip" title="${escapeHtml(v.reason)}">"${escapeHtml(v.word)}" — ${escapeHtml(v.reason)}</span>`).join("")
@@ -479,7 +734,6 @@
 
       const items = [];
 
-      // Core Deliverable
       items.push(mergeDimension(
         "deliverable",
         "Core Deliverable",
@@ -492,7 +746,6 @@
         (a, b) => a.toLowerCase() !== b.toLowerCase() ? `Initial: "${a}" -> Reply: "${b}"` : null
       ));
 
-      // Features
       items.push(mergeDimension(
         "features",
         "Requested Features",
@@ -509,7 +762,6 @@
         }
       ));
 
-      // Page Count & Structure
       items.push(mergeDimension(
         "pages",
         "Page Count & Structure",
@@ -522,7 +774,6 @@
         (a, b) => a.toLowerCase() !== b.toLowerCase() ? `Structure updated: "${a}" -> "${b}"` : null
       ));
 
-      // Constraints (Mobile, Budget, Tech)
       const c1 = s1.constraintQuote || s1.budgetVal;
       const c2 = s2.constraintQuote || s2.budgetVal;
       items.push(mergeDimension(
@@ -535,11 +786,10 @@
         c2 ? "Confirmed" : null,
         "Budget/constraint details provided in reply.",
         (a, b) => (s1.budgetVal && s2.budgetVal && s1.budgetVal !== s2.budgetVal)
-          ? `Budget changed: ${s1.budgetVal} ->${s2.budgetVal}`
+          ? `Budget changed: ${s1.budgetVal} -> ${s2.budgetVal}`
           : (a.toLowerCase() !== b.toLowerCase() ? `Constraint updated: "${a}" -> "${b}"` : null)
       ));
 
-      // Timeline & Deadline
       const t1 = s1.exactDateQuote || s1.vagueDateQuote;
       const t1Status = s1.exactDateQuote ? "Confirmed" : (s1.vagueDateQuote ? "Unclear" : "Missing");
       const t1Detail = s1.exactDateQuote
@@ -559,7 +809,6 @@
         (a, b) => a.toLowerCase() !== b.toLowerCase() ? `Timeline shifted: "${a}" -> "${b}"` : null
       ));
 
-      // Responsibilities & Assets
       const r1 = s1.respQuote || s1.hostingQuote;
       const r2 = s2.respQuote || s2.hostingQuote;
       items.push(mergeDimension(
@@ -574,7 +823,6 @@
         (a, b) => a.toLowerCase() !== b.toLowerCase() ? `Responsibilities updated: "${a}" -> "${b}"` : null
       ));
 
-      // Definition of Done
       items.push(mergeDimension(
         "dod",
         "Definition of Done",
@@ -587,7 +835,6 @@
         (a, b) => a.toLowerCase() !== b.toLowerCase() ? `Sign-off criteria updated: "${a}" -> "${b}"` : null
       ));
 
-      // Render Audit List
       const auditList = document.getElementById("auditList");
       auditList.innerHTML = items.map(item => {
         const extraBadges = [];
@@ -599,17 +846,18 @@
             <div class="req-top">
               <strong>${escapeHtml(item.category)}</strong>
               <div class="badge-group">
-                <span class="badge ${item.status}">${item.status}</span>${extraBadges.join("")}
+                <span class="badge ${item.status}">${item.status}</span>
+                ${extraBadges.join("")}
               </div>
             </div>
-            <div style="font-size:0.88rem; margin-bottom:0.25rem;">${escapeHtml(item.detail)}</div>${item.quote ? `<div class="cite">Initial quote: "${escapeHtml(item.quote)}"</div>` : `<div class="cite">No supporting quote in initial request.</div>`}
+            <div style="font-size:0.88rem; margin-bottom:0.25rem;">${escapeHtml(item.detail)}</div>
+            ${item.quote ? `<div class="cite">Initial quote: "${escapeHtml(item.quote)}"</div>` : `<div class="cite">No supporting quote in initial request.</div>`}
             ${item.replyQuote ? `<div class="cite" style="color:#166534;">Reply quote: "${escapeHtml(item.replyQuote)}"</div>` : ``}
             ${item.diffNote ? `<div class="diff-box"><strong>Diff Alert:</strong> ${escapeHtml(item.diffNote)}</div>` : ``}
           </div>
         `;
       }).join("");
 
-      // Effective values after reply merge
       const effPage = s2.pageQuote || s1.pageQuote;
       const effFeature = s2.featureQuote || s1.featureQuote;
       const effConstraint = s2.constraintQuote || s1.constraintQuote;
@@ -620,7 +868,6 @@
       const effHosting = s2.hostingQuote || s1.hostingQuote;
       const effDod = s2.dodQuote || s1.dodQuote;
 
-      // Unsettled Decisions
       const unsettled = [];
       if (!effPage) unsettled.push("Total page count and navigation structure are undecided.");
       if (!effResp || !/copy|text|content/i.test(combinedText)) unsettled.push("Content ownership (who writes page copy and supplies photos) is unsettled.");
@@ -633,7 +880,6 @@
         : `<li>All core scope, budget, timeline, asset, and sign-off items have explicit evidence in the thread.</li>`;
       document.getElementById("vagueCard").style.display = "block";
 
-      // 3. Generate Editable Brief
       const confirmedItems = items.filter(i => i.status === "Confirmed");
       const briefLines = [
         `PROJECT BRIEF (DRAFT — ${brief.title.toUpperCase()})`,
@@ -671,7 +917,6 @@
       briefBox.textContent = (isRestore && brief.customBriefText) ? brief.customBriefText : briefLines.join("\n");
       if (!isRestore) brief.customBriefText = null;
 
-      // 4. Generate Editable Deliverables Checklist
       const checklistEntries = [
         (s2.delivQuote || s1.delivQuote) ? `Deliver core product referenced ("${s2.delivQuote || s1.delivQuote}")` : `Confirm and deliver core project deliverable — To be confirmed`,
         effFeature ? `Implement requested features ("${effFeature}")` : `Define and implement core features — To be confirmed`,
@@ -693,7 +938,6 @@
         `;
       }).join("");
 
-      // 5. Prioritized Client Questions (Only for remaining open items)
       const questions = [];
       let qNum = 1;
       if (!effPage) {
@@ -724,7 +968,6 @@
 
       saveToStorage();
     }
-
     function copyText(elementId) {
       const text = document.getElementById(elementId).innerText;
       navigator.clipboard.writeText(text).then(() => showToast("Copied to clipboard!"));
