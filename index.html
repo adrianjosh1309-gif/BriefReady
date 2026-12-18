@@ -19,6 +19,8 @@
       --unclear-text: #92400e;
       --missing-bg: #fee2e2;
       --missing-text: #991b1b;
+      --diff-bg: #ffedd5;
+      --diff-text: #9a3412;
     }
     * { box-sizing: border-box; }
     body {
@@ -40,6 +42,31 @@
     }
     header h1 { margin: 0; font-size: 1.25rem; }
     header p { margin: 0; font-size: 0.875rem; color: #cbd5e1; }
+    .workspace-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 0.65rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .workspace-left, .workspace-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    select, input[type="text"].inline-title {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.4rem 0.65rem;
+      font-size: 0.85rem;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
     .container {
       max-width: 1320px;
       margin: 1.5rem auto;
@@ -68,6 +95,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 0.5rem;
     }
     textarea, .editable-box {
@@ -80,7 +108,8 @@
       background: #fff;
       color: var(--text);
     }
-    textarea { min-height: 180px; resize: vertical; }
+    textarea { min-height: 160px; resize: vertical; }
+    textarea.reply-box { min-height: 120px; }
     .editable-box {
       min-height: 140px;
       white-space: pre-wrap;
@@ -109,6 +138,8 @@
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-secondary { background: #e2e8f0; color: var(--text); }
     .btn-secondary:hover { background: #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: #991b1b; }
+    .btn-danger:hover { background: #fecaca; }
     .btn-sm { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
     .original-quote {
       background: #f1f5f9;
@@ -118,6 +149,16 @@
       font-size: 0.9rem;
       white-space: pre-wrap;
       color: #1e293b;
+    }
+    .reply-quote {
+      background: #f0fdf4;
+      border-left: 4px solid #16a34a;
+      padding: 0.85rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+      color: #1e293b;
+      margin-top: 0.6rem;
     }
     .item-list { display: flex; flex-direction: column; gap: 0.65rem; }
     .req-item {
@@ -130,11 +171,13 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 0.5rem;
+      flex-wrap: wrap;
+      gap: 0.4rem;
       margin-bottom: 0.3rem;
     }
+    .badge-group { display: flex; gap: 0.35rem; flex-wrap: wrap; }
     .badge {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 700;
       padding: 0.15rem 0.55rem;
       border-radius: 999px;
@@ -143,10 +186,22 @@
     .Confirmed { background: var(--confirmed-bg); color: var(--confirmed-text); }
     .Unclear { background: var(--unclear-bg); color: var(--unclear-text); }
     .Missing { background: var(--missing-bg); color: var(--missing-text); }
+    .Resolved { background: #dbeafe; color: #1e40af; }
+    .Changed { background: var(--diff-bg); color: var(--diff-text); }
     .cite {
       font-size: 0.82rem;
       color: var(--muted);
       font-style: italic;
+      margin-top: 0.2rem;
+    }
+    .diff-box {
+      margin-top: 0.4rem;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 6px;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.82rem;
+      color: #7c2d12;
     }
     .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
     .chip {
@@ -174,6 +229,10 @@
       background: #eff6ff;
       outline: 1px solid var(--primary);
     }
+    .meta-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
     .toast {
       position: fixed;
       bottom: 1.25rem;
@@ -186,8 +245,19 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
+      z-index: 50;
     }
     .toast.show { opacity: 1; }
+    @media print {
+      header, .workspace-bar, .left-col, #emptyState, #vagueCard, .audit-card, .questions-card, .btn-row, button, .toast {
+        display: none !important;
+      }
+      body { background: #fff; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .grid { display: block; }
+      .card { border: none; box-shadow: none; padding: 0; margin-bottom: 1rem; }
+      .editable-box { border: none; padding: 0; min-height: auto; }
+    }
   </style>
 </head>
 <body>
@@ -196,25 +266,50 @@
       <h1>BriefReady</h1>
       <p>Turn raw client requests into evidence-backed briefs—without guessing missing details.</p>
     </div>
-    <button class="btn-secondary btn-sm" onclick="loadSample()">Load Sample Request</button>
+    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+      <button class="btn-secondary btn-sm" onclick="loadSample()">Load Sample Request</button>
+      <button class="btn-secondary btn-sm" onclick="loadSampleReply()">Load Sample Reply</button>
+    </div>
   </header>
+
+  <div class="workspace-bar">
+    <div class="workspace-left">
+      <label for="briefSelect" style="font-size:0.82rem; font-weight:600;">Workspace Brief:</label>
+      <select id="briefSelect" onchange="switchBrief(this.value)"></select>
+      <input type="text" id="briefTitleInput" class="inline-title" placeholder="Brief title..." onchange="renameCurrentBrief(this.value)" />
+      <button class="btn-secondary btn-sm" onclick="createNewBrief()">+ New Brief</button>
+      <button class="btn-danger btn-sm" onclick="deleteCurrentBrief()">Delete</button>
+    </div>
+    <div class="workspace-right">
+      <span class="meta-note" id="saveStatus">Saved locally</span>
+      <button class="btn-secondary btn-sm" onclick="exportWorkspaceJSON()">Export JSON</button>
+      <button class="btn-secondary btn-sm" onclick="document.getElementById('importJsonInput').click()">Import JSON</button>
+      <input type="file" id="importJsonInput" accept="application/json" style="display:none;" onchange="importWorkspaceJSON(event)" />
+    </div>
+  </div>
 
   <div class="container">
     <div class="grid">
-      <!-- LEFT COLUMN: Input + Side-by-Side Original Quote -->
-      <div>
+      <!-- LEFT COLUMN: Input + Follow-Up Reply Merger + Side-by-Side Quotes -->
+      <div class="left-col">
         <div class="card">
-          <h2>1. Paste Client Project Request</h2>
-          <textarea id="requestInput" placeholder="Paste an email, DM, or chat request here... (e.g., 'Build a modern website quickly for our dental clinic with appointment booking.')"></textarea>
+          <h2>1. Paste Client Project Request (Message 1)</h2>
+          <textarea id="requestInput" placeholder="Paste an email, DM, or chat request here... (e.g., 'Build a modern website quickly for our fitness studio...')" oninput="persistState()"></textarea>
+
+          <h2 style="margin-top:1rem;">Follow-Up Client Reply (Message 2 — Optional Merger)</h2>
+          <textarea id="replyInput" class="reply-box" placeholder="Paste a client's answers to your follow-up questions here to resolve 'To be confirmed' gaps and detect scope changes..." oninput="persistState()"></textarea>
+
           <div class="btn-row">
-            <button class="btn-primary" onclick="analyzeRequest()">Review Request</button>
+            <button class="btn-primary" onclick="analyzeRequest(false)">Review Request</button>
+            <button class="btn-secondary" onclick="analyzeRequest(true)">Merge Reply & Diff</button>
             <button class="btn-secondary" onclick="clearAll()">Clear</button>
           </div>
         </div>
 
         <div class="card" id="originalCard" style="display:none;">
-          <h2>Original Request (Verbatim Reference)</h2>
+          <h2>Original Request & Merged Reply Reference</h2>
           <div class="original-quote" id="originalDisplay"></div>
+          <div class="reply-quote" id="replyDisplay" style="display:none;"></div>
         </div>
 
         <div class="card" id="vagueCard" style="display:none;">
@@ -224,7 +319,7 @@
         </div>
       </div>
 
-      <!-- RIGHT COLUMN: Extracted Audit, Editable Brief, Checklist, Client Questions -->
+      <!-- RIGHT COLUMN: Extracted Audit, Editable Brief, Checklist, Client Questions, Exports -->
       <div>
         <div class="card" id="emptyState">
           <h2>Ready to Audit a Request</h2>
@@ -234,17 +329,21 @@
         </div>
 
         <div id="resultsArea" style="display:none;">
-          <div class="card">
-            <h2>2. Requirement Audit (Confirmed / Unclear / Missing)</h2>
+          <div class="card audit-card">
+            <h2>2. Requirement Audit (Confirmed / Unclear / Missing + Reply Diff)</h2>
             <div class="item-list" id="auditList"></div>
           </div>
 
           <div class="card">
             <h2>
               <span>3. Editable Draft Brief</span>
-              <button class="btn-secondary btn-sm" onclick="copyText('briefBox')">Copy Brief</button>
+              <span style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                <button class="btn-secondary btn-sm" onclick="copyText('briefBox')">Copy Brief</button>
+                <button class="btn-secondary btn-sm" onclick="downloadMarkdown()">Download .md</button>
+                <button class="btn-secondary btn-sm" onclick="window.print()">Print / PDF</button>
+              </span>
             </h2>
-            <div id="briefBox" class="editable-box" contenteditable="true"></div>
+            <div id="briefBox" class="editable-box" contenteditable="true" oninput="saveEditedSections()"></div>
           </div>
 
           <div class="card">
@@ -255,12 +354,15 @@
             <div id="checklistBox"></div>
           </div>
 
-          <div class="card">
+          <div class="card questions-card">
             <h2>
               <span>5. Prioritized Questions for Client</span>
-              <button class="btn-primary btn-sm" onclick="copyText('questionsBox')">Copy Questions</button>
+              <span style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                <button class="btn-primary btn-sm" onclick="copyText('questionsBox')">Copy Questions</button>
+                <button class="btn-secondary btn-sm" onclick="emailQuestions()">Email Questions</button>
+              </span>
             </h2>
-            <div id="questionsBox" class="editable-box" contenteditable="true"></div>
+            <div id="questionsBox" class="editable-box" contenteditable="true" oninput="saveEditedSections()"></div>
           </div>
         </div>
       </div>
@@ -270,7 +372,11 @@
   <div class="toast" id="toast">Copied to clipboard!</div>
 
   <script>
+    const STORAGE_KEY = "briefready_round3_workspace_v1";
+
     const SAMPLE_TEXT = `Hi! We need you to build a modern website quickly for our fitness studio. It should look clean and work well on mobile, with a class schedule and a contact form. Let's aim to launch ASAP—maybe next month? We'll send over our logo soon.`;
+
+    const SAMPLE_REPLY = `Thanks! Let's do a 5-page site (Home, Classes, Trainers, Pricing, Contact). Launch target is July 15, 2027. Our budget is $1,800. Actually, instead of a class schedule embed, we also need online class booking and a payment checkout. We will provide all copy and photos by next Friday, and we already have hosting on Namecheap. Final sign-off is when mobile and desktop pages are live with booking tested.`;
 
     const VAGUE_WORDS = [
       { word: "modern", reason: "Subjective visual style; needs reference examples or brand guidelines." },
@@ -284,274 +390,339 @@
       { word: "user-friendly", reason: "Subjective UX goal without measurable acceptance criteria." }
     ];
 
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2000);
+    let workspace = {
+      activeId: null,
+      briefs: []
+    };
+
+    function createEmptyBrief(title = "Untitled Client Brief") {
+      return {
+        id: "brief_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        title,
+        requestText: "",
+        replyText: "",
+        hasAnalyzed: false,
+        customBriefText: null,
+        customQuestionsText: null,
+        checklistState: []
+      };
     }
 
-    function loadSample() {
-      document.getElementById("requestInput").value = SAMPLE_TEXT;
-      analyzeRequest();
-    }
-
-    function clearAll() {
-      document.getElementById("requestInput").value = "";
-      document.getElementById("originalCard").style.display = "none";
-      document.getElementById("vagueCard").style.display = "none";
-      document.getElementById("resultsArea").style.display = "none";
-      document.getElementById("emptyState").style.display = "block";
-    }
-
-    function findExactSentence(text, regex) {
-      const sentences = text.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
-      for (const s of sentences) {
-        if (regex.test(s)) return s;
+    function getActiveBrief() {
+      if (!workspace.briefs.length) {
+        const b = createEmptyBrief("Fitness Studio Website");
+        workspace.briefs.push(b);
+        workspace.activeId = b.id;
       }
-      const match = text.match(regex);
-      return match ? match[0] : null;
+      return workspace.briefs.find(b => b.id === workspace.activeId) || workspace.briefs[0];
     }
 
-    function analyzeRequest() {
-      const raw = document.getElementById("requestInput").value.trim();
-      if (!raw) {
-        showToast("Please paste a project request first.");
-        return;
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
+        const el = document.getElementById("saveStatus");
+        if (el) el.textContent = "Saved locally";
+      } catch (e) {
+        const el = document.getElementById("saveStatus");
+        if (el) el.textContent = "Storage full / unavailable";
       }
+    }
 
-      document.getElementById("originalDisplay").textContent = raw;
-      document.getElementById("originalCard").style.display = "block";
-      document.getElementById("emptyState").style.display = "none";
-      document.getElementById("resultsArea").style.display = "block";
+    function persistState() {
+      const brief = getActiveBrief();
+      brief.requestText = document.getElementById("requestInput").value;
+      brief.replyText = document.getElementById("replyInput").value;
+      saveToStorage();
+    }
 
-      // 1. Detect Vague Terms
-      const lower = raw.toLowerCase();
-      const foundVague = VAGUE_WORDS.filter(v => new RegExp(`\\b${v.word}\\b`, "i").test(raw));
+    function saveEditedSections() {
+      const brief = getActiveBrief();
+      brief.customBriefText = document.getElementById("briefBox").innerText;
+      brief.customQuestionsText = document.getElementById("questionsBox").innerText;
+      saveToStorage();
+    }
+
+    function saveChecklistState() {
+      const brief = getActiveBrief();
+      const rows = [...document.querySelectorAll("#checklistBox .checklist-item")];
+      brief.checklistState = rows.map(r => ({
+        checked: r.querySelector("input").checked,
+        label: r.querySelector("span").innerText
+      }));
+      saveToStorage();
+    }
+
+    function renderWorkspaceBar() {
+      const brief = getActiveBrief();
+      const select = document.getElementById("briefSelect");
+      select.innerHTML = workspace.briefs.map(b =>
+        `<option value="${b.id}" ${b.id === brief.id ? "selected" : ""}>${escapeHtml(b.title)}</option>`
+      ).join("");
+      document.getElementById("briefTitleInput").value = brief.title;
+    }
+
+    function switchBrief(id) {
+      workspace.activeId = id;
+      saveToStorage();
+      loadBriefIntoUI(getActiveBrief());
+    }
+
+    function createNewBrief() {
+      const newBrief = createEmptyBrief(`Client Brief ${workspace.briefs.length + 1}`); workspace.briefs.unshift(newBrief); workspace.activeId = newBrief.id; saveToStorage(); loadBriefIntoUI(newBrief); showToast("Created new workspace brief."); }  function renameCurrentBrief(newTitle) { const brief = getActiveBrief(); brief.title = (newTitle \vert{}\vert{} "").trim() \vert{}\vert{} "Untitled Client Brief"; saveToStorage(); renderWorkspaceBar(); }  function deleteCurrentBrief() { if (workspace.briefs.length <= 1) { clearAll(); const b = getActiveBrief(); b.title = "Untitled Client Brief"; saveToStorage(); renderWorkspaceBar(); showToast("Cleared the only brief."); return; } const idx = workspace.briefs.findIndex(b => b.id === workspace.activeId); workspace.briefs = workspace.briefs.filter(b => b.id !== workspace.activeId); const next = workspace.briefs[Math.max(0, idx - 1)]; workspace.activeId = next.id; saveToStorage(); loadBriefIntoUI(next); showToast("Brief deleted."); }  function exportWorkspaceJSON() { const blob = new Blob([JSON.stringify(workspace, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "briefready-workspace.json"; a.click(); URL.revokeObjectURL(url); showToast("Exported workspace JSON."); }  function importWorkspaceJSON(event) { const file = event.target.files && event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(reader.result); if (parsed && Array.isArray(parsed.briefs) && parsed.briefs.length) { workspace = parsed; workspace.activeId = parsed.activeId \vert{}\vert{} parsed.briefs[0].id; saveToStorage(); loadBriefIntoUI(getActiveBrief()); showToast("Imported workspace JSON."); } else { showToast("Invalid workspace JSON file."); } } catch (err) { showToast("Could not parse JSON file."); } }; reader.readAsText(file); event.target.value = ""; }  function loadBriefIntoUI(brief) { renderWorkspaceBar(); document.getElementById("requestInput").value = brief.requestText \vert{}\vert{} ""; document.getElementById("replyInput").value = brief.replyText \vert{}\vert{} ""; if (brief.hasAnalyzed && (brief.requestText \vert{}\vert{} "").trim()) { analyzeRequest(Boolean((brief.replyText \vert{}\vert{} "").trim()), true); } else { document.getElementById("originalCard").style.display = "none"; document.getElementById("vagueCard").style.display = "none"; document.getElementById("resultsArea").style.display = "none"; document.getElementById("emptyState").style.display = "block"; } }  function escapeHtml(str) { return String(str \vert{}\vert{} "") .replace(/&/g, "&amp;") .replace(/</g, "&lt;") .replace(/>/g, "&gt;") .replace(/"/g, "&quot;"); }  function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2000); }  function loadSample() { const brief = getActiveBrief(); brief.title = "Fitness Studio Website"; brief.requestText = SAMPLE_TEXT; brief.customBriefText = null; brief.customQuestionsText = null; brief.checklistState = []; saveToStorage(); renderWorkspaceBar(); document.getElementById("requestInput").value = SAMPLE_TEXT; analyzeRequest(false); }  function loadSampleReply() { const brief = getActiveBrief(); if (!document.getElementById("requestInput").value.trim()) { brief.requestText = SAMPLE_TEXT; document.getElementById("requestInput").value = SAMPLE_TEXT; } brief.replyText = SAMPLE_REPLY; brief.customBriefText = null; brief.customQuestionsText = null; saveToStorage(); document.getElementById("replyInput").value = SAMPLE_REPLY; analyzeRequest(true); }  function clearAll() { const brief = getActiveBrief(); brief.requestText = ""; brief.replyText = ""; brief.hasAnalyzed = false; brief.customBriefText = null; brief.customQuestionsText = null; brief.checklistState = []; saveToStorage();  document.getElementById("requestInput").value = ""; document.getElementById("replyInput").value = ""; document.getElementById("replyDisplay").style.display = "none"; document.getElementById("originalCard").style.display = "none"; document.getElementById("vagueCard").style.display = "none"; document.getElementById("resultsArea").style.display = "none"; document.getElementById("emptyState").style.display = "block"; }  function findExactSentence(text, regex) { if (!text) return null; const sentences = text.split(/(?<=[.!?])\s+\vert{}\n+/).map(s => s.trim()).filter(Boolean); for (const s of sentences) { if (regex.test(s)) return s; } const match = text.match(regex); return match ? match[0] : null; }  function extractSignals(text) { const delivQuote = findExactSentence(text, /\b(website\vert{}web app\vert{}app\vert{}landing page\vert{}site\vert{}redesign\vert{}portal\vert{}store\vert{}shop)\b/i);  const featureMatches = text ? text.match(/\b(booking\vert{}schedule\vert{}contact form\vert{}form\vert{}payment\vert{}checkout\vert{}login\vert{}auth\vert{}blog\vert{}search\vert{}dashboard\vert{}cart\vert{}chat\vert{}gallery\vert{}portfolio)\b/gi) : null; const featureQuote = findExactSentence(text, /\b(booking\vert{}schedule\vert{}contact form\vert{}form\vert{}payment\vert{}checkout\vert{}login\vert{}auth\vert{}blog\vert{}search\vert{}dashboard\vert{}cart\vert{}chat\vert{}gallery\vert{}portfolio)\b/i); const uniqueFeatures = featureMatches ? [...new Set(featureMatches.map(f => f.toLowerCase()))] : [];  const pageQuote = findExactSentence(text, /\b(\d+\s*pages?\vert{}single[- ]page\vert{}multi[- ]page\vert{}home\vert{}about\vert{}services\vert{}pricing\vert{}classes\vert{}trainers\vert{}contact)\b/i);  const constraintQuote = findExactSentence(text, /\b(mobile\vert{}responsive\vert{}budget\vert{}\$\d+\vert{}wordpress\vert{}shopify\vert{}react\vert{}webflow\vert{}seo\vert{}accessibility\vert{}fast\vert{}performance)\b/i); const budgetMatch = text ? text.match(/\$\s?\d[\d,]*(?:\.\d{2})?/) : null;  const exactDateQuote = findExactSentence(text, /\b(jan\vert{}feb\vert{}mar\vert{}apr\vert{}may\vert{}jun\vert{}jul\vert{}aug\vert{}sep\vert{}oct\vert{}nov\vert{}dec)[a-z]*\s+\d{1,2}(?:,\s*\d{4})?\vert{}\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\vert{}\b\d+\s*(days?\vert{}weeks?)\b/i); const vagueDateQuote = findExactSentence(text, /\b(quickly\vert{}asap\vert{}soon\vert{}next month\vert{}urgent\vert{}rush\vert{}immediately)\b/i);  const respQuote = findExactSentence(text, /\b(we'll send\vert{}we will provide\vert{}we will\vert{}client will\vert{}logo\vert{}copy\vert{}content\vert{}photos\vert{}images\vert{}hosting\vert{}domain\vert{}namecheap)\b/i); const hostingQuote = findExactSentence(text, /\b(hosting\vert{}domain\vert{}deploy\vert{}namecheap\vert{}cloudflare\vert{}vercel\vert{}netlify)\b/i);  const dodQuote = findExactSentence(text, /\b(definition of done\vert{}acceptance\vert{}approval\vert{}launch criteria\vert{}handover\vert{}sign[- ]off\vert{}live with)\b/i);  return { delivQuote, featureQuote, uniqueFeatures, pageQuote, constraintQuote, budgetVal: budgetMatch ? budgetMatch[0].replace(/\s+/g, "") : null, exactDateQuote, vagueDateQuote, respQuote, hostingQuote, dodQuote }; }  function mergeDimension(dimKey, label, m1Val, m1Status, m1Detail, m2Val, m2Status, m2Detail, diffRuleFn) { let status = m1Status; let detail = m1Detail; let quote = m1Val; let replyQuote = null; let changeTag = null; let diffNote = null;  if (m2Val) { replyQuote = m2Val; if (m1Status === "Missing" \vert{}\vert{} m1Status === "Unclear") { status = m2Status \vert{}\vert{} "Confirmed"; detail = m2Detail \vert{}\vert{} detail; changeTag = "Resolved"; } else { const diff = diffRuleFn ? diffRuleFn(m1Val, m2Val) : null; if (diff) { status = "Confirmed"; detail = m2Detail \vert{}\vert{} detail; changeTag = "Changed"; diffNote = diff; } else { status = "Confirmed"; changeTag = "Resolved"; } } }  return { key: dimKey, category: label, status, detail, quote, replyQuote, changeTag, diffNote }; }  function analyzeRequest(includeReply = false, isRestore = false) { const brief = getActiveBrief(); const raw = document.getElementById("requestInput").value.trim(); const replyRaw = includeReply ? document.getElementById("replyInput").value.trim() : "";  if (!raw) { showToast("Please paste a project request first."); return; }  brief.requestText = raw; brief.replyText = document.getElementById("replyInput").value.trim(); brief.hasAnalyzed = true;  document.getElementById("originalDisplay").textContent = raw; const replyDisplay = document.getElementById("replyDisplay"); if (replyRaw) { replyDisplay.textContent = "Follow-Up Reply (Message 2):\n" + replyRaw; replyDisplay.style.display = "block"; } else { replyDisplay.style.display = "none"; } document.getElementById("originalCard").style.display = "block"; document.getElementById("emptyState").style.display = "none"; document.getElementById("resultsArea").style.display = "block";  const combinedText = replyRaw ? `${raw}\n${replyRaw}` : raw;  // 1. Detect Vague Terms const foundVague = VAGUE_WORDS.filter(v => new RegExp(`\\b${v.word}\\b`, "i").test(combinedText));
       const vagueChips = document.getElementById("vagueChips");
       vagueChips.innerHTML = foundVague.length
-        ? foundVague.map(v => `<span class="chip" title="${v.reason}">"${v.word}" — ${v.reason}</span>`).join("")
+        ? foundVague.map(v => `<span class="chip" title="${escapeHtml(v.reason)}">"${escapeHtml(v.word)}" — ${escapeHtml(v.reason)}</span>`).join("")
         : `<span style="color:var(--muted);font-size:0.85rem;">No common vague buzzwords detected.</span>`;
 
-      // 2. Extract Categorized Points (Grounded strictly in verbatim text)
+      const s1 = extractSignals(raw);
+      const s2 = replyRaw ? extractSignals(replyRaw) : {};
+
       const items = [];
 
       // Core Deliverable
-      const delivQuote = findExactSentence(raw, /\b(website|web app|app|landing page|site|redesign|portal|store|shop)\b/i);
-      if (delivQuote) {
-        items.push({
-          category: "Core Deliverable",
-          status: "Confirmed",
-          detail: "Build/deliver the requested digital product.",
-          quote: delivQuote
-        });
-      } else {
-        items.push({
-          category: "Core Deliverable",
-          status: "Missing",
-          detail: "Specific deliverable type (website, web app, redesign, etc.) is not stated.",
-          quote: null
-        });
-      }
+      items.push(mergeDimension(
+        "deliverable",
+        "Core Deliverable",
+        s1.delivQuote,
+        s1.delivQuote ? "Confirmed" : "Missing",
+        s1.delivQuote ? "Build/deliver the requested digital product." : "Specific deliverable type (website, web app, redesign, etc.) is not stated.",
+        s2.delivQuote,
+        s2.delivQuote ? "Confirmed" : null,
+        "Deliverable confirmed in reply.",
+        (a, b) => a.toLowerCase() !== b.toLowerCase() ? `Initial: "${a}" -> Reply: "${b}"` : null
+      ));
 
       // Features
-      const featureMatches = raw.match(/\b(booking|schedule|contact form|form|payment|checkout|login|auth|blog|search|dashboard|cart|chat|gallery|portfolio)\b/gi);
-      const featureQuote = findExactSentence(raw, /\b(booking|schedule|contact form|form|payment|checkout|login|auth|blog|search|dashboard|cart|chat|gallery|portfolio)\b/i);
-      if (featureMatches && featureQuote) {
-        const uniqueFeatures = [...new Set(featureMatches.map(f => f.toLowerCase()))];
-        items.push({
-          category: "Requested Features",
-          status: "Confirmed",
-          detail: `Mentioned capabilities: ${uniqueFeatures.join(", ")} (functional depth still needs confirmation).`,
-          quote: featureQuote
-        });
-      } else {
-        items.push({
-          category: "Requested Features",
-          status: "Missing",
-          detail: "No concrete functional features or user workflows are specified.",
-          quote: null
-        });
-      }
+      items.push(mergeDimension(
+        "features",
+        "Requested Features",
+        s1.featureQuote,
+        s1.featureQuote ? "Confirmed" : "Missing",
+        s1.featureQuote ? `Mentioned capabilities: ${s1.uniqueFeatures.join(", ")}.` : "No concrete functional features or user workflows are specified.",
+        s2.featureQuote,
+        s2.featureQuote ? "Confirmed" : null,
+        s2.featureQuote ? `Updated features in reply: ${s2.uniqueFeatures.join(", ")}.` : null,
+        (a, b) => {
+          const f1 = JSON.stringify(s1.uniqueFeatures);
+          const f2 = JSON.stringify(s2.uniqueFeatures);
+          return f1 !== f2 ? `Features changed from [${s1.uniqueFeatures.join(", ")}] to [${s2.uniqueFeatures.join(", ")}]` : null;
+        }
+      ));
 
-      // Page Count / Scope Size
-      const pageQuote = findExactSentence(raw, /\b(\d+\s*pages?|single[- ]page|multi[- ]page|home|about|services|pricing)\b/i);
-      if (pageQuote) {
-        items.push({
-          category: "Page Count & Structure",
-          status: "Confirmed",
-          detail: "Page scope or specific sections referenced.",
-          quote: pageQuote
-        });
-      } else {
-        items.push({
-          category: "Page Count & Structure",
-          status: "Missing",
-          detail: "Exact number of pages or sitemap is not specified.",
-          quote: null
-        });
-      }
+      // Page Count & Structure
+      items.push(mergeDimension(
+        "pages",
+        "Page Count & Structure",
+        s1.pageQuote,
+        s1.pageQuote ? "Confirmed" : "Missing",
+        s1.pageQuote ? "Page scope or specific sections referenced." : "Exact number of pages or sitemap is not specified.",
+        s2.pageQuote,
+        s2.pageQuote ? "Confirmed" : null,
+        "Page count & structure specified in reply.",
+        (a, b) => a.toLowerCase() !== b.toLowerCase() ? `Structure updated: "${a}" -> "${b}"` : null
+      ));
 
       // Constraints (Mobile, Budget, Tech)
-      const constraintQuote = findExactSentence(raw, /\b(mobile|responsive|budget|\$\d+|wordpress|shopify|react|webflow|seo|accessibility|fast|performance)\b/i);
-      if (constraintQuote) {
-        items.push({
-          category: "Technical / Device Constraints",
-          status: "Confirmed",
-          detail: "Explicit technical or device constraint mentioned.",
-          quote: constraintQuote
-        });
-      } else {
-        items.push({
-          category: "Technical / Device Constraints",
-          status: "Missing",
-          detail: "Platform, browser/device support, and budget constraints are unstated.",
-          quote: null
-        });
-      }
+      const c1 = s1.constraintQuote || s1.budgetVal;
+      const c2 = s2.constraintQuote || s2.budgetVal;
+      items.push(mergeDimension(
+        "constraints",
+        "Technical, Device & Budget Constraints",
+        c1,
+        c1 ? "Confirmed" : "Missing",
+        c1 ? "Constraint or budget detail stated." : "Platform, device support, and budget constraints are unstated.",
+        c2,
+        c2 ? "Confirmed" : null,
+        "Budget/constraint details provided in reply.",
+        (a, b) => (s1.budgetVal && s2.budgetVal && s1.budgetVal !== s2.budgetVal)
+          ? `Budget changed: ${s1.budgetVal} ->${s2.budgetVal}`
+          : (a.toLowerCase() !== b.toLowerCase() ? `Constraint updated: "${a}" -> "${b}"` : null)
+      ));
 
-      // Timeline / Dates
-      const exactDateQuote = findExactSentence(raw, /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\/\d{1,2}|\d+\s*(days?|weeks?))\b/i);
-      const vagueDateQuote = findExactSentence(raw, /\b(quickly|asap|soon|next month|urgent|rush|immediately)\b/i);
-      if (exactDateQuote && !vagueDateQuote) {
-        items.push({
-          category: "Timeline & Deadline",
-          status: "Confirmed",
-          detail: "Concrete timeframe or target date provided.",
-          quote: exactDateQuote
-        });
-      } else if (vagueDateQuote) {
-        items.push({
-          category: "Timeline & Deadline",
-          status: "Unclear",
-          detail: "Urgency is mentioned without a fixed calendar deadline.",
-          quote: vagueDateQuote
-        });
-      } else {
-        items.push({
-          category: "Timeline & Deadline",
-          status: "Missing",
-          detail: "No target launch date or milestone schedule provided.",
-          quote: null
-        });
-      }
+      // Timeline & Deadline
+      const t1 = s1.exactDateQuote || s1.vagueDateQuote;
+      const t1Status = s1.exactDateQuote ? "Confirmed" : (s1.vagueDateQuote ? "Unclear" : "Missing");
+      const t1Detail = s1.exactDateQuote
+        ? "Concrete timeframe or target date provided."
+        : (s1.vagueDateQuote ? "Urgency is mentioned without a fixed calendar deadline." : "No target launch date or milestone schedule provided.");
+      const t2 = s2.exactDateQuote || s2.vagueDateQuote;
+      const t2Status = s2.exactDateQuote ? "Confirmed" : (s2.vagueDateQuote ? "Unclear" : null);
+      items.push(mergeDimension(
+        "timeline",
+        "Timeline & Deadline",
+        t1,
+        t1Status,
+        t1Detail,
+        t2,
+        t2Status,
+        t2Status === "Confirmed" ? "Concrete launch date provided in reply." : "Timeline clarified in reply.",
+        (a, b) => a.toLowerCase() !== b.toLowerCase() ? `Timeline shifted: "${a}" -> "${b}"` : null
+      ));
 
-      // Responsibilities & Content Ownership
-      const respQuote = findExactSentence(raw, /\b(we'll send|we will provide|client will|logo|copy|content|photos|images|hosting|domain)\b/i);
-      if (respQuote) {
-        items.push({
-          category: "Responsibilities & Assets",
-          status: "Unclear",
-          detail: "Partial asset delivery mentioned, but full copywriting, media, and hosting ownership are incomplete.",
-          quote: respQuote
-        });
-      } else {
-        items.push({
-          category: "Responsibilities & Assets",
-          status: "Missing",
-          detail: "Unclear who provides copy, images, branding, domain, and hosting.",
-          quote: null
-        });
-      }
+      // Responsibilities & Assets
+      const r1 = s1.respQuote || s1.hostingQuote;
+      const r2 = s2.respQuote || s2.hostingQuote;
+      items.push(mergeDimension(
+        "responsibilities",
+        "Responsibilities, Assets & Hosting",
+        r1,
+        r1 ? "Unclear" : "Missing",
+        r1 ? "Partial asset/hosting note; full ownership needs confirmation." : "Unclear who provides copy, images, branding, domain, and hosting.",
+        r2,
+        r2 ? "Confirmed" : null,
+        "Asset & hosting responsibilities clarified in reply.",
+        (a, b) => a.toLowerCase() !== b.toLowerCase() ? `Responsibilities updated: "${a}" -> "${b}"` : null
+      ));
 
       // Definition of Done
-      const dodQuote = findExactSentence(raw, /\b(definition of done|acceptance|approval|launch criteria|handover|sign[- ]off)\b/i);
-      items.push({
-        category: "Definition of Done",
-        status: dodQuote ? "Confirmed" : "Missing",
-        detail: dodQuote ? "Completion criteria stated." : "No acceptance criteria, revision limit, or handover definition stated.",
-        quote: dodQuote
-      });
+      items.push(mergeDimension(
+        "dod",
+        "Definition of Done",
+        s1.dodQuote,
+        s1.dodQuote ? "Confirmed" : "Missing",
+        s1.dodQuote ? "Completion criteria stated." : "No acceptance criteria, revision limit, or handover definition stated.",
+        s2.dodQuote,
+        s2.dodQuote ? "Confirmed" : null,
+        "Acceptance / sign-off criteria defined in reply.",
+        (a, b) => a.toLowerCase() !== b.toLowerCase() ? `Sign-off criteria updated: "${a}" -> "${b}"` : null
+      ));
 
       // Render Audit List
       const auditList = document.getElementById("auditList");
-      auditList.innerHTML = items.map(item => `
-        <div class="req-item">
-          <div class="req-top">
-            <strong>${item.category}</strong>
-            <span class="badge ${item.status}">${item.status}</span>
+      auditList.innerHTML = items.map(item => {
+        const extraBadges = [];
+        if (item.changeTag === "Resolved") extraBadges.push(`<span class="badge Resolved">Resolved in Reply</span>`);
+        if (item.changeTag === "Changed") extraBadges.push(`<span class="badge Changed">Scope Changed</span>`);
+
+        return `
+          <div class="req-item">
+            <div class="req-top">
+              <strong>${escapeHtml(item.category)}</strong>
+              <div class="badge-group">
+                <span class="badge ${item.status}">${item.status}</span>${extraBadges.join("")}
+              </div>
+            </div>
+            <div style="font-size:0.88rem; margin-bottom:0.25rem;">${escapeHtml(item.detail)}</div>${item.quote ? `<div class="cite">Initial quote: "${escapeHtml(item.quote)}"</div>` : `<div class="cite">No supporting quote in initial request.</div>`}
+            ${item.replyQuote ? `<div class="cite" style="color:#166534;">Reply quote: "${escapeHtml(item.replyQuote)}"</div>` : ``}
+            ${item.diffNote ? `<div class="diff-box"><strong>Diff Alert:</strong> ${escapeHtml(item.diffNote)}</div>` : ``}
           </div>
-          <div style="font-size:0.88rem; margin-bottom:0.25rem;">${item.detail}</div>
-          ${item.quote ? `<div class="cite">Source quote: "${item.quote}"</div>` : `<div class="cite">No supporting quote in original request.</div>`}
-        </div>
-      `).join("");
+        `;
+      }).join("");
+
+      // Effective values after reply merge
+      const effPage = s2.pageQuote || s1.pageQuote;
+      const effFeature = s2.featureQuote || s1.featureQuote;
+      const effConstraint = s2.constraintQuote || s1.constraintQuote;
+      const effBudget = s2.budgetVal || s1.budgetVal;
+      const effDate = s2.exactDateQuote || s1.exactDateQuote;
+      const effVagueDate = !effDate && (s2.vagueDateQuote || s1.vagueDateQuote);
+      const effResp = s2.respQuote || s1.respQuote;
+      const effHosting = s2.hostingQuote || s1.hostingQuote;
+      const effDod = s2.dodQuote || s1.dodQuote;
 
       // Unsettled Decisions
       const unsettled = [];
-      if (!pageQuote) unsettled.push("Total page count and navigation structure are undecided.");
-      if (!respQuote || !/copy|text|content/i.test(raw)) unsettled.push("Content ownership (who writes page copy and supplies photos) is unsettled.");
-      if (!/hosting|domain|deploy/i.test(raw)) unsettled.push("Domain registration, hosting setup, and post-launch maintenance ownership are unsettled.");
-      if (!/budget|\$/i.test(raw)) unsettled.push("Budget range and payment milestones are unstated.");
-      if (!dodQuote) unsettled.push("Acceptance criteria, revision rounds, and final handover ('definition of done') are undefined.");
+      if (!effPage) unsettled.push("Total page count and navigation structure are undecided.");
+      if (!effResp || !/copy|text|content/i.test(combinedText)) unsettled.push("Content ownership (who writes page copy and supplies photos) is unsettled.");
+      if (!effHosting) unsettled.push("Domain registration, hosting setup, and post-launch maintenance ownership are unsettled.");
+      if (!effBudget) unsettled.push("Budget range and payment milestones are unstated.");
+      if (!effDod) unsettled.push("Acceptance criteria, revision rounds, and final handover ('definition of done') are undefined.");
 
-      document.getElementById("decisionList").innerHTML = unsettled.map(u => `<li>${u}</li>`).join("");
+      document.getElementById("decisionList").innerHTML = unsettled.length
+        ? unsettled.map(u => `<li>${escapeHtml(u)}</li>`).join("")
+        : `<li>All core scope, budget, timeline, asset, and sign-off items have explicit evidence in the thread.</li>`;
       document.getElementById("vagueCard").style.display = "block";
 
-      // 3. Generate Editable Brief (Strictly Confirmed details; unresolved = To be confirmed)
+      // 3. Generate Editable Brief
       const confirmedItems = items.filter(i => i.status === "Confirmed");
       const briefLines = [
-        `PROJECT BRIEF (DRAFT)`,
+        `PROJECT BRIEF (DRAFT — ${brief.title.toUpperCase()})`,
         `----------------------------------------`,
         `1. Confirmed Scope & Deliverables:`,
         ...(confirmedItems.length
-          ? confirmedItems.map(c => `   - ${c.category}: "${c.quote}"`)
+          ? confirmedItems.map(c => {
+              const q = c.replyQuote ? `Reply: "${c.replyQuote}"` : `"${c.quote}"`;
+              return `   - ${c.category}: ${q}`;
+            })
           : [`   - To be confirmed`]),
         ``,
         `2. Page Count & Information Architecture:`,
-        `   - ${pageQuote ? `"${pageQuote}"` : "To be confirmed"}`,
+        `   - ${effPage ? `"${effPage}"` : "To be confirmed"}`,
         ``,
         `3. Functional Specifications:`,
-        `   - ${featureQuote ? `Confirmed mention: "${featureQuote}" (Detailed behavior: To be confirmed)` : "To be confirmed"}`,
+        `   - ${effFeature ? `"${effFeature}"` : "To be confirmed"}`,
         ``,
         `4. Technical, Platform & Budget Constraints:`,
-        `   - ${constraintQuote ? `"${constraintQuote}"` : "To be confirmed"}`,
-        `   - Budget & Revision Rounds: To be confirmed`,
+        `   - ${effConstraint ? `"${effConstraint}"` : "To be confirmed"}`,
+        `   - Budget: ${effBudget ? effBudget : "To be confirmed"}`,
         ``,
         `5. Target Timeline & Launch Date:`,
-        `   - ${exactDateQuote && !vagueDateQuote ? `"${exactDateQuote}"` : "To be confirmed"}`,
+        `   - ${effDate ? `"${effDate}"` : "To be confirmed"}`,
         ``,
         `6. Content, Assets & Hosting Responsibilities:`,
-        `   - ${respQuote ? `Partial note: "${respQuote}" — Full copy/media/hosting ownership: To be confirmed` : "To be confirmed"}`,
+        `   - Assets/Copy: ${effResp ? `"${effResp}"` : "To be confirmed"}`,
+        `   - Hosting/Domain: ${effHosting ? `"${effHosting}"` : "To be confirmed"}`,
         ``,
         `7. Definition of Done / Acceptance Criteria:`,
-        `   - ${dodQuote ? `"${dodQuote}"` : "To be confirmed"}`
+        `   - ${effDod ? `"${effDod}"` : "To be confirmed"}`
       ];
-      document.getElementById("briefBox").textContent = briefLines.join("\n");
+
+      const briefBox = document.getElementById("briefBox");
+      briefBox.textContent = (isRestore && brief.customBriefText) ? brief.customBriefText : briefLines.join("\n");
+      if (!isRestore) brief.customBriefText = null;
 
       // 4. Generate Editable Deliverables Checklist
       const checklistEntries = [
-        delivQuote ? `Deliver core product referenced in request ("${delivQuote}")` : `Confirm and deliver core project deliverable — To be confirmed`,
-        featureQuote ? `Implement confirmed feature scope ("${featureQuote}") — exact workflow To be confirmed` : `Define and implement core features — To be confirmed`,
-        pageQuote ? `Build confirmed page structure ("${pageQuote}")` : `Finalize page count and sitemap — To be confirmed`,
-        constraintQuote ? `Verify confirmed constraint ("${constraintQuote}")` : `Confirm device, browser, and platform constraints — To be confirmed`,
-        `Receive client brand assets, copy, and media — To be confirmed`,
-        `Confirm target launch date and milestone sign-off criteria — To be confirmed`
+        (s2.delivQuote || s1.delivQuote) ? `Deliver core product referenced ("${s2.delivQuote || s1.delivQuote}")` : `Confirm and deliver core project deliverable — To be confirmed`,
+        effFeature ? `Implement requested features ("${effFeature}")` : `Define and implement core features — To be confirmed`,
+        effPage ? `Build page structure ("${effPage}")` : `Finalize page count and sitemap — To be confirmed`,
+        (effConstraint || effBudget) ? `Verify constraints & budget (${[effConstraint, effBudget].filter(Boolean).join(" | ")})` : `Confirm device, platform, and budget constraints — To be confirmed`,
+        effResp ? `Track client assets/copy ("${effResp}")` : `Receive client brand assets, copy, and media — To be confirmed`,
+        effDod ? `Verify sign-off criteria ("${effDod}")` : `Confirm target launch date and milestone sign-off criteria — To be confirmed`
       ];
-      document.getElementById("checklistBox").innerHTML = checklistEntries.map(entry => `
-        <div class="checklist-item">
-          <input type="checkbox" />
-          <span contenteditable="true">${entry}</span>
-        </div>
-      `).join("");
 
-      // 5. Prioritized Client Questions
+      document.getElementById("checklistBox").innerHTML = checklistEntries.map((entry, idx) => {
+        const savedRow = (isRestore && brief.checklistState && brief.checklistState[idx]) ? brief.checklistState[idx] : null;
+        const checkedAttr = savedRow && savedRow.checked ? "checked" : "";
+        const textVal = savedRow && savedRow.label ? savedRow.label : entry;
+        return `
+          <div class="checklist-item">
+            <input type="checkbox" ${checkedAttr} onchange="saveChecklistState()" />
+            <span contenteditable="true" oninput="saveChecklistState()">${escapeHtml(textVal)}</span>
+          </div>
+        `;
+      }).join("");
+
+      // 5. Prioritized Client Questions (Only for remaining open items)
       const questions = [];
       let qNum = 1;
-      if (!pageQuote) {
+      if (!effPage) {
         questions.push(`${qNum++}. [High Priority — Scope] How many total pages or screens do you need, and what specific sections should each page include?`);
       }
-      if (featureQuote) {
-        questions.push(`${qNum++}. [High Priority — Features] For the features mentioned ("${featureQuote}"), what exact actions should users be able to complete (e.g., third-party tool embed vs. custom form/database)?`);
-      } else {
+      if (!effFeature) {
         questions.push(`${qNum++}. [High Priority — Features] What are the must-have features or user actions required for launch?`);
       }
-      if (vagueDateQuote || !exactDateQuote) {
+      if (effVagueDate || !effDate) {
         questions.push(`${qNum++}. [High Priority — Timeline] What exact calendar date are you aiming to launch, and are there any hard external deadlines?`);
       }
-      questions.push(`${qNum++}. [Medium Priority — Content & Assets] Will you provide all final text copy, photos, and branding assets, and by what date?`);
-      questions.push(`${qNum++}. [Medium Priority — Hosting & Done Criteria] Do you already have a domain and hosting provider, and what constitutes final sign-off ("definition of done") for this project?`);
+      if (!effBudget) {
+        questions.push(`${qNum++}. [High Priority — Budget] What is your target budget range and preferred payment milestone structure?`);
+      }
+      if (!effResp) {
+        questions.push(`${qNum++}. [Medium Priority — Content & Assets] Will you provide all final text copy, photos, and branding assets, and by what date?`);
+      }
+      if (!effHosting || !effDod) {
+        questions.push(`${qNum++}. [Medium Priority — Hosting & Done Criteria] Do you already have hosting/domain access ready, and what exact conditions count as final sign-off ("definition of done")?`);
+      }
+      if (!questions.length) {
+        questions.push("All core scope, timeline, budget, asset, and sign-off items are addressed in the thread. Confirm if any final edge cases need review.");
+      }
 
-      document.getElementById("questionsBox").textContent = questions.join("\n\n");
+      const questionsBox = document.getElementById("questionsBox");
+      questionsBox.textContent = (isRestore && brief.customQuestionsText) ? brief.customQuestionsText : questions.join("\n\n");
+      if (!isRestore) brief.customQuestionsText = null;
+
+      saveToStorage();
     }
 
     function copyText(elementId) {
@@ -568,6 +739,66 @@
       }).join("\n");
       navigator.clipboard.writeText(text).then(() => showToast("Checklist copied!"));
     }
+
+    function downloadMarkdown() {
+      const brief = getActiveBrief();
+      const briefText = document.getElementById("briefBox").innerText.trim();
+      const rows = [...document.querySelectorAll("#checklistBox .checklist-item")];
+      const checklistMd = rows.map(r => {
+        const checked = r.querySelector("input").checked ? "x" : " ";
+        const label = r.querySelector("span").innerText.trim();
+        return `- [${checked}] ${label}`;
+      }).join("\n");
+      const questionsText = document.getElementById("questionsBox").innerText.trim();
+
+      const md = [
+        `# ${brief.title}`,
+        ``,
+        `## Draft Brief`,
+        "```text",
+        briefText,
+        "```",
+        ``,
+        `## Deliverables Checklist`,
+        checklistMd,
+        ``,
+        `## Follow-Up Questions for Client`,
+        "```text",
+        questionsText,
+        "```"
+      ].join("\n");
+
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const slug = (brief.title || "brief").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      a.href = url;
+      a.download = `${slug || "briefready"}-brief.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded Markdown (.md) brief!");
+    }
+
+    function emailQuestions() {
+      const brief = getActiveBrief();
+      const questionsText = document.getElementById("questionsBox").innerText.trim();
+      const subject = encodeURIComponent(`Follow-up Questions — ${brief.title}`);
+      const body = encodeURIComponent(`Hi,\n\nThanks for sharing the project details. Before we lock in the brief, could you clarify the following:\n\n${questionsText}\n\nBest,`);
+      window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    }
+
+    (function init() {
+      try {
+        const rawSaved = localStorage.getItem(STORAGE_KEY);
+        if (rawSaved) {
+          const parsed = JSON.parse(rawSaved);
+          if (parsed && Array.isArray(parsed.briefs) && parsed.briefs.length) {
+            workspace = parsed;
+          }
+        }
+      } catch (e) {}
+      loadBriefIntoUI(getActiveBrief());
+    })();
   </script>
 </body>
 </html>
