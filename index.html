@@ -458,7 +458,6 @@
       ).join("");
       document.getElementById("briefTitleInput").value = brief.title;
     }
-
     function switchBrief(id) {
       workspace.activeId = id;
       saveToStorage();
@@ -556,7 +555,6 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
-
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -735,6 +733,7 @@
 
       const items = [];
 
+
       items.push(mergeDimension(
         "deliverable",
         "Core Deliverable",
@@ -787,7 +786,7 @@
         c2 ? "Confirmed" : null,
         "Budget/constraint details provided in reply.",
         (a, b) => (s1.budgetVal && s2.budgetVal && s1.budgetVal !== s2.budgetVal)
-          ? `Budget changed: ${s1.budgetVal} -> ${s2.budgetVal}`
+          ? `Budget changed: ${s1.budgetVal} ->${s2.budgetVal}`
           : (a.toLowerCase() !== b.toLowerCase() ? `Constraint updated: "${a}" -> "${b}"` : null)
       ));
 
@@ -847,12 +846,10 @@
             <div class="req-top">
               <strong>${escapeHtml(item.category)}</strong>
               <div class="badge-group">
-                <span class="badge ${item.status}">${item.status}</span>
-                ${extraBadges.join("")}
+                <span class="badge ${item.status}">${item.status}</span>${extraBadges.join("")}
               </div>
             </div>
-            <div style="font-size:0.88rem; margin-bottom:0.25rem;">${escapeHtml(item.detail)}</div>
-            ${item.quote ? `<div class="cite">Initial quote: "${escapeHtml(item.quote)}"</div>` : `<div class="cite">No supporting quote in initial request.</div>`}
+            <div style="font-size:0.88rem; margin-bottom:0.25rem;">${escapeHtml(item.detail)}</div>${item.quote ? `<div class="cite">Initial quote: "${escapeHtml(item.quote)}"</div>` : `<div class="cite">No supporting quote in initial request.</div>`}
             ${item.replyQuote ? `<div class="cite" style="color:#166534;">Reply quote: "${escapeHtml(item.replyQuote)}"</div>` : ``}
             ${item.diffNote ? `<div class="diff-box"><strong>Diff Alert:</strong> ${escapeHtml(item.diffNote)}</div>` : ``}
           </div>
@@ -969,6 +966,7 @@
 
       saveToStorage();
     }
+
     function copyText(elementId) {
       const text = document.getElementById(elementId).innerText;
       navigator.clipboard.writeText(text).then(() => showToast("Copied to clipboard!"));
